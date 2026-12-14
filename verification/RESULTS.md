@@ -1,8 +1,8 @@
-# Hillstone v1.1 — verification
+# Hillstone v1.2 — verification
 
 ## Build
-- Package: `com.hillstone.app` (versionName `1.1`, versionCode `2`, minSdk 21, targetSdk 33)
-- APK: `Hillstone.apk` (465K), SHA256 `9de717fe1507b76b1945256864ef8e7acdf714252dd7715d488afc8bc6c91b1e`
+- Package: `com.hillstone.app` (versionName `1.2`, versionCode `3`, minSdk 21, targetSdk 33)
+- APK: `Hillstone.apk` (465K), SHA256 `81033a6fb81c286657d12718dfb715a7b971b73c834e49326488a90e8a8264ba`
 - Signed: `apksigner verify --print-certs` → Verifies (DN `CN=Hillstone, OU=Personal, O=Personal, L=NA, ST=NA, C=US`)
 - Static guards: `python3 tests/check_sources.py` → `TOTAL: 107/107 passed`
 
@@ -39,3 +39,8 @@
 ## v1.1 fix
 - Fixed HTML `<select>` dropdowns not opening: WebView now uses Activity context (`new WebView(this)`) instead of application context, and is explicitly focusable. Overlay window no longer uses `FLAG_NOT_FOCUSABLE` so form controls work in overlay.
 - Static guards added: `webview_activity_context`, `webview_focusable_for_selects`, `overlay_focusable_for_selects`.
+
+## v1.2 update
+- Added a desktop/mobile view toggle button (bottom-right, left of refresh). Persists choice (`hillstone_desktop_mode`).
+- Desktop mode sets desktop UA + wide viewport/overview mode and injects `width=1280` viewport meta on page finish so responsive pages render in desktop layout.
+- v1.2 installed on connected device (itel P671L, adb `127.0.0.1:45461`) and relaunched after install. Toggle presence confirmed via UI dump (content-desc switches between "Switch to desktop view" / "Switch to mobile view").

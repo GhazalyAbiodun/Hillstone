@@ -138,6 +138,13 @@ add("webview_focusable_for_selects",
     and "setFocusableInTouchMode(true)" in main)
 add("overlay_focusable_for_selects",
     "FLAG_NOT_FOCUSABLE" not in overlay_service)
+add("desktop_mode_toggle",
+    "PREF_DESKTOP" in main
+    and "applyViewMode" in main
+    and "toggleDesktopMode" in main
+    and "DESKTOP_UA" in main
+    and "setUserAgentString" in main
+    and "width=1280" in main)
 add("refresh_icon_resource",
     os.path.isfile(REFRESH_ICON)
     and "<vector" in read(REFRESH_ICON)

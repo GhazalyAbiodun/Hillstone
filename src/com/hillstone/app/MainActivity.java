@@ -51,6 +51,10 @@ public class MainActivity extends Activity {
     private static final int BORDER_COLOR = Color.rgb(160, 174, 192);
     private static final int BRAND_COLOR = Color.rgb(26, 79, 160);
     private static final int BORDER_WIDTH_DP = 2;
+    private static final String DESKTOP_UA =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+            + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+    private static final String PREF_DESKTOP = "hillstone_desktop_mode";
     /* Short splash fallback: a stalled Hillstone request must not hold the app open. */
     private static final int SPLASH_FALLBACK_MS = 1200;
 
@@ -71,6 +75,8 @@ public class MainActivity extends Activity {
     private FrameLayout splash;
     private View floatingTrigger;
     private ImageButton refreshButton;
+    private boolean desktopMode = false;
+    private ImageButton desktopButton;
     private float triggerDownX;
     private float triggerDownY;
     private int triggerStartX;
@@ -112,6 +118,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.setBackgroundColor(Color.rgb(19, 23, 34));
 
+        desktopMode = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_DESKTOP, false);
+
         /* If the overlay is handing the same WebView back after this Activity was
            recreated, adopt it instead of constructing a second one. */
         boolean liveHandoff = OverlayState.returningWebView
@@ -145,6 +153,7 @@ public class MainActivity extends Activity {
         /* Explicit retry control: the site can time out from this network, so the
            user needs a visible way to reload the page without restarting the app. */
         addRefreshButton(root);
+        addDesktopButton(root);
 
         setContentView(root);
         if (!liveHandoff) {
@@ -205,16 +214,12 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(false);
-        s.setSupportZoom(false);
-        s.setBuiltInZoomControls(false);
-        s.setDisplayZoomControls(false);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setMinimumFontSize(8);
         s.setTextZoom(100);
+        applyViewMode();
 
         /* Hillstone's upload button needs a WebChromeClient file chooser. */
         web.setWebChromeClient(new WebChromeClient() {
@@ -304,6 +309,13 @@ public class MainActivity extends Activity {
                             Log.d(TAG, "restore waiting for " + pageKey + " (got " + url + ")");
                         }
                     }
+                }
+                if (desktopMode) {
+                    view.evaluateJavascript(
+                            "(function(){try{var c='width=1280,initial-scale=0';var m=document.querySelector(\"meta[name='viewport']\")||document.querySelector('meta[name=viewport]');"
+                            + "if(!m){m=document.createElement('meta');m.name='viewport';(document.head||document.documentElement).appendChild(m);}"
+                            + "m.setAttribute('content',c);}catch(e){}})();",
+                            null);
                 }
                 saveLastUrl(url);
                 hideSplash();
@@ -399,6 +411,75 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    private void applyViewMode() {
+        WebSettings s = web.getSettings();
+        if (desktopMode) {
+            s.setUserAgentString(DESKTOP_UA);
+            s.setUseWideViewPort(true);
+            s.setLoadWithOverviewMode(true);
+            s.setSupportZoom(true);
+            s.setBuiltInZoomControls(true);
+            s.setDisplayZoomControls(false);
+            web.setInitialScale(0);
+        } else {
+            s.setUserAgentString(null);
+            s.setUseWideViewPort(true);
+            s.setLoadWithOverviewMode(false);
+            s.setSupportZoom(false);
+            s.setBuiltInZoomControls(false);
+            s.setDisplayZoomControls(false);
+            web.setInitialScale(0);
+        }
+    }
+
+    private void toggleDesktopMode() {
+        desktopMode = !desktopMode;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_DESKTOP, desktopMode).apply();
+        applyViewMode();
+        if (desktopButton != null) {
+            desktopButton.setAlpha(desktopMode ? 1.0f : 0.72f);
+            desktopButton.setContentDescription(desktopMode ? "Switch to mobile view" : "Switch to desktop view");
+        }
+        String url = web.getUrl();
+        if (url == null || url.isEmpty()) url = loadLastUrl();
+        if (url == null || url.isEmpty()) url = HOME;
+        Log.d(TAG, "DIAG desktop mode " + desktopMode + " url=" + url);
+        web.loadUrl(url);
+        Toast.makeText(this, desktopMode ? "Desktop view" : "Mobile view", Toast.LENGTH_SHORT).show();
+    }
+
+    private void addDesktopButton(final FrameLayout root) {
+        desktopButton = new ImageButton(this);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(BRAND_COLOR);
+        circle.setStroke(dp(BORDER_WIDTH_DP), BORDER_COLOR);
+        desktopButton.setBackground(circle);
+        desktopButton.setImageResource(android.R.drawable.ic_menu_sort_by_size);
+        desktopButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        desktopButton.setPadding(dp(12), dp(12), dp(12), dp(12));
+        desktopButton.setAlpha(desktopMode ? 1.0f : 0.72f);
+        desktopButton.setContentDescription(desktopMode ? "Switch to mobile view" : "Switch to desktop view");
+        desktopButton.setLayoutParams(new FrameLayout.LayoutParams(dp(48), dp(48)));
+        desktopButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleDesktopMode();
+            }
+        });
+        root.addView(desktopButton);
+        root.post(new Runnable() {
+            @Override
+            public void run() {
+                FrameLayout.LayoutParams lp =
+                        (FrameLayout.LayoutParams) desktopButton.getLayoutParams();
+                lp.leftMargin = Math.max(0, root.getWidth() - dp(120));
+                lp.topMargin = Math.max(0, root.getHeight() - dp(150));
+                desktopButton.setLayoutParams(lp);
+            }
+        });
+    }
     private void addRefreshButton(final FrameLayout root) {
         refreshButton = new ImageButton(this);
         GradientDrawable circle = new GradientDrawable();
