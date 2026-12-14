@@ -18,7 +18,7 @@ A small signed Android wrapper for the Hillstone SchoolsPortal scores page (`htt
 |---|---|
 | App label | Hillstone |
 | Package | `com.hillstone.app` |
-| Version | 1.0 (versionCode 1) |
+| Version | 1.1 (versionCode 2) |
 | Min / target SDK | 21 / 33 |
 | Home URL | `https://www.smp.com.ng/upload_scores.php?bcode=2da7c33b05` |
 

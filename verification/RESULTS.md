@@ -1,8 +1,8 @@
-# Hillstone v1.0 — verification
+# Hillstone v1.1 — verification
 
 ## Build
-- Package: `com.hillstone.app` (versionName `1.0`, versionCode `1`, minSdk 21, targetSdk 33)
-- APK: `Hillstone.apk` (465K), SHA256 `7cdcc779e3277c6cd48ad7a10d96744616dafe602e48d401417a975e7c329508`
+- Package: `com.hillstone.app` (versionName `1.1`, versionCode `2`, minSdk 21, targetSdk 33)
+- APK: `Hillstone.apk` (465K), SHA256 `9de717fe1507b76b1945256864ef8e7acdf714252dd7715d488afc8bc6c91b1e`
 - Signed: `apksigner verify --print-certs` → Verifies (DN `CN=Hillstone, OU=Personal, O=Personal, L=NA, ST=NA, C=US`)
 - Static guards: `python3 tests/check_sources.py` → `TOTAL: 107/107 passed`
 
@@ -35,3 +35,7 @@
 ## Notes
 - The target site redirects unauthenticated sessions to login; the wrapper loads the given URL and preserves session/cookies/state. Auth/login URLs are intentionally not persisted as last-URL.
 - ADB reconnected during session (`adb-up.sh`).
+
+## v1.1 fix
+- Fixed HTML `<select>` dropdowns not opening: WebView now uses Activity context (`new WebView(this)`) instead of application context, and is explicitly focusable. Overlay window no longer uses `FLAG_NOT_FOCUSABLE` so form controls work in overlay.
+- Static guards added: `webview_activity_context`, `webview_focusable_for_selects`, `overlay_focusable_for_selects`.

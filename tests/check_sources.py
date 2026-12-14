@@ -130,6 +130,14 @@ add("bubble_uses_official_mark",
 add("brand_color",
     "Color.rgb(26, 79, 160)" in main
     and "Color.rgb(26, 79, 160)" in overlay_service)
+add("webview_activity_context",
+    "new WebView(this)" in main
+    and "new WebView(getApplicationContext())" not in main)
+add("webview_focusable_for_selects",
+    "setFocusable(true)" in main
+    and "setFocusableInTouchMode(true)" in main)
+add("overlay_focusable_for_selects",
+    "FLAG_NOT_FOCUSABLE" not in overlay_service)
 add("refresh_icon_resource",
     os.path.isfile(REFRESH_ICON)
     and "<vector" in read(REFRESH_ICON)
@@ -290,7 +298,6 @@ add("overlay_snapshot_triggers", "captureSnapshot()" in overlay_service
     and "pollUrl" in overlay_service)
 add("overlay_pip_flags",
     "FLAG_NOT_TOUCH_MODAL" in overlay_service
-    and "FLAG_NOT_FOCUSABLE" in overlay_service
     and "FLAG_LAYOUT_IN_SCREEN" in overlay_service)
 add("overlay_expand_full_screen",
     "expandToFullScreen()" in overlay_service

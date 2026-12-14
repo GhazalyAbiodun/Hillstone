@@ -116,7 +116,9 @@ public class MainActivity extends Activity {
            recreated, adopt it instead of constructing a second one. */
         boolean liveHandoff = OverlayState.returningWebView
                 && OverlayState.liveWebView != null;
-        web = liveHandoff ? OverlayState.liveWebView : new WebView(getApplicationContext());
+        web = liveHandoff ? OverlayState.liveWebView : new WebView(this);
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
         web.setId(1001);
         web.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
