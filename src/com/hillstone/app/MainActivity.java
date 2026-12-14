@@ -1,6 +1,8 @@
 package com.hillstone.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -73,15 +75,13 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout rootView;
     private FrameLayout splash;
-    private View floatingTrigger;
-    private ImageButton refreshButton;
+    private View menuButton;
     private boolean desktopMode = false;
-    private ImageButton desktopButton;
-    private float triggerDownX;
-    private float triggerDownY;
-    private int triggerStartX;
-    private int triggerStartY;
-    private boolean triggerMoved;
+    private float menuDownX;
+    private float menuDownY;
+    private int menuStartX;
+    private int menuStartY;
+    private boolean menuMoved;
     private boolean splashHidden = false;
     private final Handler handler = new Handler();
     /* Separate handler: hideSplash() clears the other one. */
@@ -147,13 +147,8 @@ public class MainActivity extends Activity {
         splash.addView(logo);
         root.addView(splash);
 
-        /* Additive overlay trigger: a small draggable circle above the WebView.
-           It has no fixed anchor, so the chart tap under the old button is free. */
-        addFloatingTrigger(root);
-        /* Explicit retry control: the site can time out from this network, so the
-           user needs a visible way to reload the page without restarting the app. */
-        addRefreshButton(root);
-        addDesktopButton(root);
+        /* Movable menu button: tap for Refresh / Desktop-Mobile switch. */
+        addMenuButton(root);
 
         setContentView(root);
         if (!liveHandoff) {
@@ -344,57 +339,57 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void addFloatingTrigger(final FrameLayout root) {
-        floatingTrigger = new TextView(this);
+    private void addMenuButton(final FrameLayout root) {
+        menuButton = new TextView(this);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(BRAND_COLOR);
         circle.setStroke(dp(BORDER_WIDTH_DP), BORDER_COLOR);
-        ((TextView) floatingTrigger).setBackground(circle);
-        ((TextView) floatingTrigger).setText("\u2197");
-        ((TextView) floatingTrigger).setTextColor(Color.WHITE);
-        ((TextView) floatingTrigger).setTextSize(18f);
-        ((TextView) floatingTrigger).setGravity(Gravity.CENTER);
-        floatingTrigger.setContentDescription("Open floating chart");
-        floatingTrigger.setLayoutParams(new FrameLayout.LayoutParams(dp(48), dp(48)));
-        floatingTrigger.setOnTouchListener(new View.OnTouchListener() {
+        ((TextView) menuButton).setBackground(circle);
+        ((TextView) menuButton).setText("\u2261");
+        ((TextView) menuButton).setTextColor(Color.WHITE);
+        ((TextView) menuButton).setTextSize(20f);
+        ((TextView) menuButton).setGravity(Gravity.CENTER);
+        menuButton.setContentDescription("Page options");
+        menuButton.setLayoutParams(new FrameLayout.LayoutParams(dp(48), dp(48)));
+        menuButton.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View view, MotionEvent event) {
                 int action = event.getAction();
                 if (action == MotionEvent.ACTION_DOWN) {
-                    triggerDownX = event.getRawX();
-                    triggerDownY = event.getRawY();
+                    menuDownX = event.getRawX();
+                    menuDownY = event.getRawY();
                     FrameLayout.LayoutParams lp =
-                            (FrameLayout.LayoutParams) floatingTrigger.getLayoutParams();
-                    triggerStartX = lp.leftMargin;
-                    triggerStartY = lp.topMargin;
-                    triggerMoved = false;
+                            (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+                    menuStartX = lp.leftMargin;
+                    menuStartY = lp.topMargin;
+                    menuMoved = false;
                     return true;
                 }
                 if (action == MotionEvent.ACTION_MOVE) {
-                    int dx = (int) (event.getRawX() - triggerDownX);
-                    int dy = (int) (event.getRawY() - triggerDownY);
+                    int dx = (int) (event.getRawX() - menuDownX);
+                    int dy = (int) (event.getRawY() - menuDownY);
                     if (Math.abs(dx) > dp(5) || Math.abs(dy) > dp(5)) {
-                        triggerMoved = true;
+                        menuMoved = true;
                     }
-                    if (triggerMoved) {
+                    if (menuMoved) {
                         int maxX = Math.max(0, root.getWidth() - dp(48));
                         int maxY = Math.max(0, root.getHeight() - dp(48));
                         FrameLayout.LayoutParams lp =
-                                (FrameLayout.LayoutParams) floatingTrigger.getLayoutParams();
-                        lp.leftMargin = Math.max(0, Math.min(maxX, triggerStartX + dx));
-                        lp.topMargin = Math.max(0, Math.min(maxY, triggerStartY + dy));
-                        floatingTrigger.setLayoutParams(lp);
+                                (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+                        lp.leftMargin = Math.max(0, Math.min(maxX, menuStartX + dx));
+                        lp.topMargin = Math.max(0, Math.min(maxY, menuStartY + dy));
+                        menuButton.setLayoutParams(lp);
                     }
                     return true;
                 }
-                if (action == MotionEvent.ACTION_UP && !triggerMoved) {
-                    openOverlay();
+                if (action == MotionEvent.ACTION_UP && !menuMoved) {
+                    showPageMenu();
                 }
                 return false;
             }
         });
-        root.addView(floatingTrigger);
+        root.addView(menuButton);
         root.post(new Runnable() {
             @Override
             public void run() {
@@ -403,14 +398,31 @@ public class MainActivity extends Activity {
                     return;
                 }
                 FrameLayout.LayoutParams lp =
-                        (FrameLayout.LayoutParams) floatingTrigger.getLayoutParams();
-                lp.leftMargin = dp(12);
+                        (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+                lp.leftMargin = Math.max(0, root.getWidth() - dp(60));
                 lp.topMargin = Math.max(0, root.getHeight() - dp(150));
-                floatingTrigger.setLayoutParams(lp);
+                menuButton.setLayoutParams(lp);
             }
         });
     }
 
+    private void showPageMenu() {
+        final String desktopLabel = desktopMode ? "Switch to mobile view" : "Switch to desktop view";
+        CharSequence[] options = new CharSequence[] { "Refresh", desktopLabel };
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle("Options")
+                .setItems(options, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (which == 0) {
+                            refreshPage();
+                        } else if (which == 1) {
+                            toggleDesktopMode();
+                        }
+                    }
+                })
+                .show();
+    }
 
     private void applyViewMode() {
         WebSettings s = web.getSettings();
@@ -437,82 +449,12 @@ public class MainActivity extends Activity {
         desktopMode = !desktopMode;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_DESKTOP, desktopMode).apply();
         applyViewMode();
-        if (desktopButton != null) {
-            desktopButton.setAlpha(desktopMode ? 1.0f : 0.72f);
-            desktopButton.setContentDescription(desktopMode ? "Switch to mobile view" : "Switch to desktop view");
-        }
         String url = web.getUrl();
         if (url == null || url.isEmpty()) url = loadLastUrl();
         if (url == null || url.isEmpty()) url = HOME;
         Log.d(TAG, "DIAG desktop mode " + desktopMode + " url=" + url);
         web.loadUrl(url);
         Toast.makeText(this, desktopMode ? "Desktop view" : "Mobile view", Toast.LENGTH_SHORT).show();
-    }
-
-    private void addDesktopButton(final FrameLayout root) {
-        desktopButton = new ImageButton(this);
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(BRAND_COLOR);
-        circle.setStroke(dp(BORDER_WIDTH_DP), BORDER_COLOR);
-        desktopButton.setBackground(circle);
-        desktopButton.setImageResource(android.R.drawable.ic_menu_sort_by_size);
-        desktopButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        desktopButton.setPadding(dp(12), dp(12), dp(12), dp(12));
-        desktopButton.setAlpha(desktopMode ? 1.0f : 0.72f);
-        desktopButton.setContentDescription(desktopMode ? "Switch to mobile view" : "Switch to desktop view");
-        desktopButton.setLayoutParams(new FrameLayout.LayoutParams(dp(48), dp(48)));
-        desktopButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toggleDesktopMode();
-            }
-        });
-        root.addView(desktopButton);
-        root.post(new Runnable() {
-            @Override
-            public void run() {
-                FrameLayout.LayoutParams lp =
-                        (FrameLayout.LayoutParams) desktopButton.getLayoutParams();
-                lp.leftMargin = Math.max(0, root.getWidth() - dp(120));
-                lp.topMargin = Math.max(0, root.getHeight() - dp(150));
-                desktopButton.setLayoutParams(lp);
-            }
-        });
-    }
-    private void addRefreshButton(final FrameLayout root) {
-        refreshButton = new ImageButton(this);
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(BRAND_COLOR);
-        circle.setStroke(dp(BORDER_WIDTH_DP), BORDER_COLOR);
-        refreshButton.setBackground(circle);
-        refreshButton.setImageResource(R.drawable.ic_refresh);
-        refreshButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        refreshButton.setPadding(dp(12), dp(12), dp(12), dp(12));
-        refreshButton.setContentDescription("Refresh page");
-        refreshButton.setLayoutParams(new FrameLayout.LayoutParams(dp(48), dp(48)));
-        refreshButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                refreshPage();
-            }
-        });
-        root.addView(refreshButton);
-        root.post(new Runnable() {
-            @Override
-            public void run() {
-                if (root.getHeight() == 0 || root.getWidth() == 0) {
-                    root.post(this);
-                    return;
-                }
-                FrameLayout.LayoutParams lp =
-                        (FrameLayout.LayoutParams) refreshButton.getLayoutParams();
-                lp.leftMargin = Math.max(0, root.getWidth() - dp(60));
-                lp.topMargin = Math.max(0, root.getHeight() - dp(150));
-                refreshButton.setLayoutParams(lp);
-            }
-        });
     }
 
     private void refreshPage() {
@@ -522,36 +464,6 @@ public class MainActivity extends Activity {
         Log.d(TAG, "DIAG manual refresh url=" + web.getUrl());
         hideSplash();
         web.reload();
-    }
-
-    private void openOverlay() {
-        if (!Settings.canDrawOverlays(this)) {
-            Intent settings = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName()));
-            startActivity(settings);
-            Toast.makeText(this, "Turn on Display over other apps, then tap Overlay again",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-        /* Hand the current, live WebView to the overlay. Detach it from this
-           window first; the service will attach the same instance to its own
-           window without creating a WebView or loading any URL. */
-        OverlayState.liveWebView = web;
-        ViewParent parent = web == null ? null : web.getParent();
-        if (parent instanceof ViewGroup) {
-            ((ViewGroup) parent).removeView(web);
-        }
-        Intent intent = new Intent(this, OverlayService.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent);
-        } else {
-            startService(intent);
-        }
-        /* The service now owns the WebView. Mark the overlay active before
-           moving the task back so onPause() does not pause that WebView. */
-        OverlayState.active = true;
-        moveTaskToBack(true);
-        overridePendingTransition(0, 0);
     }
 
     private static boolean isAuthUrl(String url) {

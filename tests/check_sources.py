@@ -267,13 +267,13 @@ add("no_unconditional_home",
 add("overlay_permission", "SYSTEM_ALERT_WINDOW" in manifest)
 add("overlay_service_registered", 'android:name=".OverlayService"' in manifest)
 add("overlay_state_class", "public static volatile boolean active" in overlay_state)
-add("main_floating_trigger",
-    "overlayButton" not in main
-    and "floatingTrigger" in main
+add("main_menu_button_movable_no_overlay",
+    "floatingTrigger" not in main
+    and "addMenuButton(" in main
+    and "showPageMenu()" in main
     and "MotionEvent.ACTION_MOVE" in main
-    and "openOverlay()" in main
-    and "Settings.ACTION_MANAGE_OVERLAY_PERMISSION" in main
-    and "OverlayService.class" in main)
+    and "openOverlay()" not in main
+    and "OverlayService.class" not in main)
 add("main_trigger_bottom_placement", "root.post(" in main and "root.getHeight()" in main)
 add("overlay_main_guards", "if (OverlayState.active) {" in main
     and bool(re.search(r'if \(restoring\) \{\s*if \(!OverlayState\.active\) \{', main)))
@@ -420,9 +420,9 @@ add("overlay_never_creates_or_loads_webview",
     "new WebView(" not in overlay_service
     and "web.loadUrl(" not in overlay_service)
 open_body = body(main, "private void openOverlay()")
-add("main_hands_live_webview_to_overlay",
-    "OverlayState.liveWebView = web" in open_body
-    and "removeView(web)" in open_body)
+add("main_no_overlay_handoff",
+    "openOverlay" not in main
+    and "OverlayState.liveWebView = web" not in main)
 add("main_reattaches_returned_webview",
     "OverlayState.returningWebView" in main
     and "rootView.addView(web" in main)
@@ -440,16 +440,19 @@ add("overlay_page_finish_hook",
 add("webview_not_destroyed_while_handed_off",
     "OverlayState.liveWebView != web" in main
     and "OverlayState.active" in main)
-add("overlay_open_reveals_previous_task",
-    "OverlayState.active = true" in open_body
-    and "moveTaskToBack(true)" in open_body)
+add("menu_shows_refresh_and_desktop_options",
+    '"Refresh"' in main
+    and "Switch to mobile view" in main
+    and "Switch to desktop view" in main
+    and "toggleDesktopMode()" in main
+    and "refreshPage()" in main)
 
 # Zero animations -------------------------------------------------------------
 add("bubble_size_increased", "BUBBLE_DP = 28" in overlay_service)
 add("overlay_window_animations_zero", "params.windowAnimations = 0" in overlay_service)
 add("overlay_fullscreen_transition_zero",
     "FLAG_ACTIVITY_NO_ANIMATION" in overlay_service)
-add("main_task_transition_zero", "overridePendingTransition(0, 0)" in main)
+add("main_no_overlay_task_transition", "overridePendingTransition(0, 0)" not in main and "moveTaskToBack" not in main)
 add("splash_animation_instant", "setDuration(0)" in main)
 add("overlay_notification_fullscreen_transition_zero",
     re.search(r"full\.setFlags\([^;]*FLAG_ACTIVITY_NO_ANIMATION[^;]*\);", overlay_service)
@@ -461,11 +464,11 @@ overlay_refresh = re.search(
     r"refreshButton\.setOnClickListener\([\s\S]*?\n        \}\);", overlay_service)
 overlay_refresh_body = overlay_refresh.group(0) if overlay_refresh else ""
 add("main_refresh_control",
-    "refreshButton" in main
-    and "addRefreshButton(" in main
-    and 'setContentDescription("Refresh page")' in main
+    "refreshPage()" in main
+    and "showPageMenu()" in main
     and "DIAG manual refresh" in main
-    and "web.reload()" in main_refresh)
+    and "web.reload()" in main
+    and '"Refresh"' in main)
 add("overlay_refresh_control",
     "R.drawable.ic_refresh" in overlay_service
     and 'setContentDescription("Refresh page")' in overlay_service

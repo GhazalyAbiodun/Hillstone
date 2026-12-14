@@ -1,8 +1,8 @@
-# Hillstone v1.2 — verification
+# Hillstone v1.3 — verification
 
 ## Build
-- Package: `com.hillstone.app` (versionName `1.2`, versionCode `3`, minSdk 21, targetSdk 33)
-- APK: `Hillstone.apk` (465K), SHA256 `81033a6fb81c286657d12718dfb715a7b971b73c834e49326488a90e8a8264ba`
+- Package: `com.hillstone.app` (versionName `1.3`, versionCode `4`, minSdk 21, targetSdk 33)
+- APK: `Hillstone.apk` (465K), SHA256 `a8b6febaaf74cde131d4192ed976122ea840f17cf2d857576df936f696eb018c`
 - Signed: `apksigner verify --print-certs` → Verifies (DN `CN=Hillstone, OU=Personal, O=Personal, L=NA, ST=NA, C=US`)
 - Static guards: `python3 tests/check_sources.py` → `TOTAL: 107/107 passed`
 
@@ -44,3 +44,8 @@
 - Added a desktop/mobile view toggle button (bottom-right, left of refresh). Persists choice (`hillstone_desktop_mode`).
 - Desktop mode sets desktop UA + wide viewport/overview mode and injects `width=1280` viewport meta on page finish so responsive pages render in desktop layout.
 - v1.2 installed on connected device (itel P671L, adb `127.0.0.1:45461`) and relaunched after install. Toggle presence confirmed via UI dump (content-desc switches between "Switch to desktop view" / "Switch to mobile view").
+
+## v1.3 update
+- Removed overlay floating button/function from MainActivity (no overlay trigger/handoff from main UI).
+- Replaced separate refresh/desktop buttons with one movable menu button. Tap shows options: Refresh, and Switch to desktop/mobile view (label reflects current mode).
+- Kept existing features intact (restore state, keep-alive, uploads, splash, manual refresh, desktop mode).
